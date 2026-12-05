@@ -1,26 +1,44 @@
-#ifndef __CSAMPLE0APPLICATION_H__
-#define __CSAMPLE0APPLICATION_H__
+#pragma once
 
-#include "system/crtcapplication.h"
+#include "ogre/crendermanager.h"
+#include "ogre/crtcapplication.h"
+#include "types/rtc_types.h"
 
-class CSample0FrameListener;
+#include <memory>
+#include <vector>
 
-class CSample0Application : public CRtcApplication
+/// Sample 0: multiple viewports.
+///
+/// Starts with one first-person camera filling the window. Enter adds cameras (up to four)
+/// and Backspace removes them; the viewports re-tile into a split screen as cameras come and
+/// go. Only the focused viewport (Tab, or click) receives input.
+class CSample0Application final : public rtc::CRtcApplication
 {
 public:
-    CSample0Application();
-
-    virtual ~CSample0Application();
+    explicit CSample0Application(rtc::SApplicationConfig config);
 
 protected:
-
-    virtual void createScene();
+    void createScene() override;
+    void destroyScene() override;
+    bool frameUpdate(float deltaTime) override;
+    void drawUi() override;
+    void onKeyPressed(rtc::EKey key) override;
 
 private:
+    static constexpr int kMaxCameras = 4;
 
-    void createFrameListener();
+    using TViewportList = std::vector<rtc::TViewportHandle>;
 
-    CSample0FrameListener * mpFrameListener;
+    [[nodiscard]] rtc::SViewportInfo getViewportInfo(int index, int numCameras) const;
+
+    void addCamera();
+    void removeCamera();
+    void updateActiveViewports();
+    void setFocus(int index);
+    void focusViewportUnderCursor();
+
+    std::unique_ptr<rtc::CRenderManager> mRenderManager;
+    TViewportList                        mViewportList;
+    int                                  mNumCameras      = 0;
+    int                                  mFocusedViewport = 0;
 };
-
-#endif // __CSAMPLE0APPLICATION_H__

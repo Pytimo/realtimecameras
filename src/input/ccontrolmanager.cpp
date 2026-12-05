@@ -1,11 +1,16 @@
 #include "input/ccontrolmanager.h"
-#include <memory.h>
+
+namespace rtc {
 
 //------------------------------------------------------------------------------------------
-using namespace rtc;
-//------------------------------------------------------------------------------------------
-CControlManager::CControlManager()
+SControllerData const& CControlManager::getControllerDataOrIdle(int const index) const
 {
-    memset( mControllerData, 0, sizeof(mControllerData) );
+    static SControllerData const kIdle{};
+    if (index < 0 || index >= kMaxControllers)
+    {
+        return kIdle;
+    }
+    return mControllerData[static_cast<std::size_t>(index)];
 }
-//------------------------------------------------------------------------------------------
+
+} // namespace rtc

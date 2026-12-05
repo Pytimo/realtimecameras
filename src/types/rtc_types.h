@@ -1,36 +1,39 @@
-#ifndef __RTC_TYPES_H__
-#define __RTC_TYPES_H__
+#pragma once
+
+#include <cstdint>
 
 namespace rtc {
 
-#define RTC_DISABLE_COPY_AND_ASSIGNMENT( class_name ) \
-class_name           (const class_name &);            \
-class_name &operator=(const class_name &);            \
+using TViewportHandle = std::uint32_t;
+using TCameraId       = std::uint32_t;
 
-typedef unsigned int TViewportHandle;
-typedef unsigned int TCameraId;
+inline constexpr TViewportHandle kInvalidViewportHandle = 0;
+inline constexpr TCameraId       kInvalidCameraId       = 0;
 
-TViewportHandle const kInvalidViewportHandle = 0;
-TCameraId       const kInvalidCameraId       = 0;
+/// Returns a mask with only @p bitPosition set.
+constexpr std::uint32_t RTC_SET_BIT(unsigned int const bitPosition)
+{
+    return 1u << bitPosition;
+}
 
-#define RTC_SET_BIT( bit_position ) ( 1 << bit_position )
-
+/// Viewport rectangle in normalised window coordinates (0..1, origin top-left).
 struct SViewportInfo
 {
-    explicit SViewportInfo( float const _left, float const _top, float const _width, float const _height )
-        :left(_left)
-        ,top(_top)
-        ,width(_width)
-        ,height(_height)
+    constexpr SViewportInfo() = default;
+    constexpr SViewportInfo(float const _left, float const _top, float const _width, float const _height)
+        : left(_left)
+        , top(_top)
+        , width(_width)
+        , height(_height)
     {
     }
 
-    float left;
-    float top;
-    float width;
-    float height;
+    bool operator==(SViewportInfo const&) const = default;
+
+    float left   = 0.0f;
+    float top    = 0.0f;
+    float width  = 1.0f;
+    float height = 1.0f;
 };
 
-} // namespace
-
-#endif // __RTC_TYPES_H__
+} // namespace rtc

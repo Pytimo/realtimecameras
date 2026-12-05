@@ -1,50 +1,55 @@
-#ifndef __CVIEWPORTMANAGER_H__
-#define __CVIEWPORTMANAGER_H__
-//Primary job is to contain all the information required for rendering a scene into a section of an output surface.
+#pragma once
+
+#include "camera/scamerastate.h"
 #include "types/rtc_types.h"
-#include "game/cgameentity.h"
+#include "viewport/cviewport.h"
+
 #include <map>
-#include <list>
+#include <memory>
+#include <vector>
 
 namespace rtc {
 
-class CViewport;
+class CCameraManager;
+class CCameraShakeManager;
 
-class CViewportManager: public CGameEntity
+/// Owns the viewports. Deletion is deferred: deleteViewport() queues a handle so the render
+/// layer can release its resources before the viewport itself is destroyed.
+class CViewportManager
 {
 public:
-    typedef std::map<TViewportHandle, CViewport*> TViewportMap;
-    typedef std::list<TViewportHandle> TDeletionList;
+    using TViewportMap  = std::map<TViewportHandle, std::unique_ptr<CViewport>>;
+    using TDeletionList = std::vector<TViewportHandle>;
 
-    explicit                CViewportManager();
-	TViewportHandle const	createViewport(SViewportInfo const & viewportInfo, TCameraId const cameraId, bool const active);
-	void                    deleteViewport(TViewportHandle const handle);
-	void                    update(float const deltaTime);
-	//void					processInput(CInput const & input);
-    void                    setActive(TViewportHandle const handle, bool const active);
-    void                    setCamera(TViewportHandle const handle, TCameraId const cameraId);
-	CViewport       *       getViewport(TViewportHandle const handle);
-	CViewport const * const	getViewport(TViewportHandle const handle) const;
+    CViewportManager()                                   = default;
+    CViewportManager(CViewportManager const&)            = delete;
+    CViewportManager& operator=(CViewportManager const&) = delete;
 
-    TViewportMap       & getViewportMap()       { return mViewportMap; }
-    TViewportMap const & getViewportMap() const { return mViewportMap; }
+    TViewportHandle createViewport(SViewportInfo const& viewportInfo, TCameraId cameraId, bool active);
+    void            deleteViewport(TViewportHandle handle);
 
-    TDeletionList       & getDeletionList()       { return mDeletionList; }
-    TDeletionList const & getDeletionList() const { return mDeletionList; }
+    /// Evaluates every active viewport (camera hand-over, transitions, shake).
+    void update(CCameraManager& cameraManager, CCameraShakeManager const* shakeManager, float deltaTime);
 
-    // used by CRenderManager
+    void setActive(TViewportHandle handle, bool active);
+    void setCamera(TViewportHandle handle, TCameraId cameraId, STransition const& transition = STransition::cut());
+
+    [[nodiscard]] CViewport*       getViewport(TViewportHandle handle);
+    [[nodiscard]] CViewport const* getViewport(TViewportHandle handle) const;
+
+    [[nodiscard]] TViewportMap&        getViewportMap() { return mViewportMap; }
+    [[nodiscard]] TViewportMap const&  getViewportMap() const { return mViewportMap; }
+    [[nodiscard]] TDeletionList const& getDeletionList() const { return mDeletionList; }
+
+    /// Destroys the viewports queued by deleteViewport(). Used by CRenderManager.
     void clearDeletionList();
 
 private:
-    RTC_DISABLE_COPY_AND_ASSIGNMENT( CViewportManager )
+    void removeViewport(TViewportHandle handle);
 
-    void removeViewport(TViewportHandle const handle);
-
-    TViewportMap         mViewportMap;
-    TDeletionList        mDeletionList;
-    TViewportHandle      mHandleCounter;
+    TViewportMap    mViewportMap;
+    TDeletionList   mDeletionList;
+    TViewportHandle mHandleCounter = kInvalidViewportHandle;
 };
 
-} // namespace
-
-#endif // __CVIEWPORTMANAGER_H__
+} // namespace rtc

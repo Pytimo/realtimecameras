@@ -1,9 +1,7 @@
 #include "game/cgameentity.h"
 
-//------------------------------------------------------------------------------------------
-using namespace rtc;
-//------------------------------------------------------------------------------------------
+namespace rtc {
 
-CGameEntity::~CGameEntity()
-{
-}
+CGameEntity::~CGameEntity() = default;
+
+} // namespace rtc

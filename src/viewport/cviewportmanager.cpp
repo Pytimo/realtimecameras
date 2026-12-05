@@ -1,106 +1,85 @@
 #include "viewport/cviewportmanager.h"
-#include "viewport/cviewport.h"
+
 #include <algorithm>
-//------------------------------------------------------------------------------------------
-using namespace rtc;
-//------------------------------------------------------------------------------------------
-CViewportManager::CViewportManager()
-:mViewportMap()
-,mDeletionList()
-,mHandleCounter( kInvalidViewportHandle )
-{
-}
-//------------------------------------------------------------------------------------------
-TViewportHandle const CViewportManager::createViewport(SViewportInfo const & viewportInfo, TCameraId const cameraId, bool const active)
-{
-    TViewportHandle const newHandle = mHandleCounter+1;
+#include <stdexcept>
 
-    if ( newHandle != kInvalidViewportHandle )
+namespace rtc {
+
+//------------------------------------------------------------------------------------------
+TViewportHandle CViewportManager::createViewport(SViewportInfo const& viewportInfo, TCameraId const cameraId,
+                                                 bool const active)
+{
+    TViewportHandle const newHandle = mHandleCounter + 1;
+    if (newHandle == kInvalidViewportHandle)
     {
-        mHandleCounter = newHandle;
-
-        if ( CViewport * const pViewport = new CViewport( newHandle, viewportInfo, cameraId, active ) )
-        {
-            mViewportMap.insert( TViewportMap::value_type(newHandle, pViewport) );
-            return newHandle;
-        }
-        else
-        {
-            // couldn't create viewport
-            // error handle here?
-        }
+        throw std::overflow_error("CViewportManager ran out of viewport handles");
     }
-
-    return kInvalidViewportHandle;
+    mHandleCounter = newHandle;
+    mViewportMap.emplace(newHandle, std::make_unique<CViewport>(newHandle, viewportInfo, cameraId, active));
+    return newHandle;
 }
 //------------------------------------------------------------------------------------------
 void CViewportManager::deleteViewport(TViewportHandle const handle)
 {
-    TViewportMap::iterator iter = mViewportMap.find( handle );
-
-    if( iter != mViewportMap.end() )
+    if (mViewportMap.contains(handle) &&
+        std::find(mDeletionList.begin(), mDeletionList.end(), handle) == mDeletionList.end())
     {
-        TDeletionList::const_iterator listIter = std::find( mDeletionList.begin(), mDeletionList.end(), handle );
-
-        if ( listIter == mDeletionList.end() )
-        {
-            // not already in the deletion list, add it
-            mDeletionList.push_back( handle );
-        }
+        mDeletionList.push_back(handle);
     }
 }
 //------------------------------------------------------------------------------------------
 void CViewportManager::clearDeletionList()
 {
-    for(TDeletionList::iterator iter = mDeletionList.begin(); iter != mDeletionList.end(); ++iter )
+    for (TViewportHandle const handle : mDeletionList)
     {
-        removeViewport(*iter);
+        removeViewport(handle);
     }
     mDeletionList.clear();
 }
 //------------------------------------------------------------------------------------------
 void CViewportManager::removeViewport(TViewportHandle const handle)
 {
-    // remove viewport from map
-    TViewportMap::iterator iter = mViewportMap.find( handle );
-
-    if ( iter != mViewportMap.end() )
-    {
-        delete iter->second; // release viewport
-
-        mViewportMap.erase( iter ); // remove entry from list
-    }
+    mViewportMap.erase(handle);
 }
 //------------------------------------------------------------------------------------------
-void CViewportManager::update(float const deltaTime)
+void CViewportManager::update(CCameraManager& cameraManager, CCameraShakeManager const* shakeManager,
+                              float const deltaTime)
 {
+    for (auto& [handle, viewport] : mViewportMap)
+    {
+        if (viewport->isActive())
+        {
+            viewport->update(cameraManager, shakeManager, deltaTime);
+        }
+    }
 }
 //------------------------------------------------------------------------------------------
 void CViewportManager::setActive(TViewportHandle const handle, bool const active)
 {
-    if ( CViewport * const pViewport = getViewport( handle ) )
+    if (CViewport* const viewport = getViewport(handle))
     {
-		pViewport->setActive(active);
+        viewport->setActive(active);
     }
 }
 //------------------------------------------------------------------------------------------
-void CViewportManager::setCamera(TViewportHandle const handle, TCameraId const cameraId)
+void CViewportManager::setCamera(TViewportHandle const handle, TCameraId const cameraId, STransition const& transition)
 {
-    if ( CViewport * const pViewport = getViewport( handle ) )
+    if (CViewport* const viewport = getViewport(handle))
     {
-        pViewport->setCameraId( cameraId );
+        viewport->setCamera(cameraId, transition);
     }
 }
 //------------------------------------------------------------------------------------------
-CViewport * CViewportManager::getViewport(TViewportHandle const handle)
+CViewport* CViewportManager::getViewport(TViewportHandle const handle)
 {
-    TViewportMap::iterator iter = mViewportMap.find( handle );
-    return iter != mViewportMap.end() ? iter->second : NULL;
+    auto const iter = mViewportMap.find(handle);
+    return iter != mViewportMap.end() ? iter->second.get() : nullptr;
 }
 //------------------------------------------------------------------------------------------
-CViewport const * const CViewportManager::getViewport(TViewportHandle const handle) const
+CViewport const* CViewportManager::getViewport(TViewportHandle const handle) const
 {
-    TViewportMap::const_iterator iter = mViewportMap.find( handle );
-    return iter != mViewportMap.end() ? iter->second : NULL;
+    auto const iter = mViewportMap.find(handle);
+    return iter != mViewportMap.end() ? iter->second.get() : nullptr;
 }
-//------------------------------------------------------------------------------------------
+
+} // namespace rtc

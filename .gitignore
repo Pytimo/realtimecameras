@@ -428,3 +428,27 @@ FodyWeavers.xsd
 *.msix
 *.msm
 *.msp
+
+## Added for the CMake / OGRE 14 build
+# CMake build output
+build/
+cmake-build-*/
+
+# local OGRE SDK checkout
+/ogre/
+
+# machine-specific CMake settings (e.g. the path to your OGRE SDK)
+CMakeUserPresets.json
+
+# OGRE runtime artefacts written next to the executables
+ogre.cfg
+ogre.log
+
+# IDEs
+.idea
+
+# Meta data of macOS's Finder.app
+.DS_Store
+
+# [Dd]ebug/ above is meant for build output; src/debug/ is library source
+!/src/debug/

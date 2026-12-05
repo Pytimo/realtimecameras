@@ -1,0 +1,233 @@
+// Materials used by the Real-Time Cameras demos.
+//
+// The OGRE sample materials the demos rely on are redefined here under their original
+// names (meshes refer to them by name), so the demos don't need to load the SDK's full set
+// of sample scripts. Textures come from the SDK's Media/materials/textures folder.
+
+// ----------------------------------------------------------------------------------------
+// OGRE sample media
+// ----------------------------------------------------------------------------------------
+
+material Examples/Ninja
+{
+    technique
+    {
+        pass
+        {
+            texture_unit
+            {
+                texture nskingr.jpg
+            }
+        }
+    }
+}
+
+material Examples/Rockwall
+{
+    technique
+    {
+        pass
+        {
+            texture_unit
+            {
+                texture rockwall.tga
+            }
+        }
+    }
+}
+
+material Examples/CloudyNoonSkyBox
+{
+    technique
+    {
+        pass
+        {
+            lighting off
+            depth_write off
+
+            texture_unit
+            {
+                texture cloudy_noon.jpg cubic
+                tex_address_mode clamp
+            }
+        }
+    }
+}
+
+material RustyBarrel
+{
+    technique
+    {
+        pass
+        {
+            ambient 0.5 0.5 0.5 1.0
+            diffuse 1.0 1.0 1.0 1.0
+            specular 0.1 0.1 0.1 1.0 12.5
+
+            texture_unit
+            {
+                texture RustyBarrel.png
+                filtering trilinear
+            }
+        }
+    }
+}
+
+material Examples/TudorHouse
+{
+    technique
+    {
+        pass
+        {
+            texture_unit
+            {
+                texture fw12b.jpg
+                tex_address_mode clamp
+            }
+        }
+    }
+}
+
+// ----------------------------------------------------------------------------------------
+// Showcase level
+// ----------------------------------------------------------------------------------------
+
+material RTC/Ground
+{
+    technique
+    {
+        pass
+        {
+            diffuse 0.85 0.95 0.8 1.0
+
+            texture_unit
+            {
+                texture grass_1024.jpg
+                filtering anisotropic
+                max_anisotropy 8
+            }
+        }
+    }
+}
+
+material RTC/Path
+{
+    technique
+    {
+        pass
+        {
+            texture_unit
+            {
+                texture terr_dirt-grass.jpg
+                filtering anisotropic
+                max_anisotropy 8
+            }
+        }
+    }
+}
+
+material RTC/Wall
+{
+    technique
+    {
+        pass
+        {
+            diffuse 0.95 0.9 0.85 1.0
+
+            texture_unit
+            {
+                texture rockwall.tga
+                filtering trilinear
+            }
+        }
+    }
+}
+
+material RTC/Tower
+{
+    technique
+    {
+        pass
+        {
+            texture_unit
+            {
+                texture egyptrockyfull.jpg
+                filtering trilinear
+            }
+        }
+    }
+}
+
+material RTC/Marble
+{
+    technique
+    {
+        pass
+        {
+            specular 0.3 0.3 0.3 1.0 32
+
+            texture_unit
+            {
+                texture MRAMOR6X6.jpg
+                filtering trilinear
+            }
+        }
+    }
+}
+
+material RTC/Stone
+{
+    technique
+    {
+        pass
+        {
+            texture_unit
+            {
+                texture BeachStones.jpg
+                filtering trilinear
+            }
+        }
+    }
+}
+
+material RTC/Crate
+{
+    technique
+    {
+        pass
+        {
+            diffuse 0.95 0.85 0.7 1.0
+
+            texture_unit
+            {
+                texture WoodPallet.png
+                filtering trilinear
+            }
+        }
+    }
+}
+
+material RTC/CameraBody
+{
+    technique
+    {
+        pass
+        {
+            diffuse 0.18 0.19 0.21 1.0
+            specular 0.6 0.6 0.6 1.0 40
+        }
+    }
+}
+
+material RTC/CameraLamp
+{
+    technique
+    {
+        pass
+        {
+            lighting off
+            diffuse 1.0 0.15 0.1 1.0
+            emissive 1.0 0.15 0.1 1.0
+        }
+    }
+}

@@ -1,16 +1,47 @@
 #include "camera/cgamecamera.h"
-#include "ogrecamera.h"
+
+#include <array>
+
+namespace rtc {
+
 //------------------------------------------------------------------------------------------
-using namespace rtc;
+char const* toString(ECameraType const type)
+{
+    switch (type)
+    {
+        case ECameraType::FirstPerson: return "First person";
+        case ECameraType::ThirdPerson: return "Third person";
+        case ECameraType::Orbit:       return "Orbit";
+        case ECameraType::Spline:      return "Spline";
+        case ECameraType::Stationary:  return "Stationary";
+    }
+    return "Unknown";
+}
 //------------------------------------------------------------------------------------------
-CGameCamera::CGameCamera( Ogre::Camera * const pCamera, TCameraId const cameraId, bool const active )
-:mpCamera ( pCamera )
-,mCameraId( cameraId )
-,mActive  ( active )
+std::span<ECameraType const> allCameraTypes()
+{
+    static constexpr std::array kTypes{
+        ECameraType::FirstPerson, ECameraType::ThirdPerson, ECameraType::Orbit,
+        ECameraType::Spline,      ECameraType::Stationary,
+    };
+    return kTypes;
+}
+//------------------------------------------------------------------------------------------
+CGameCamera::CGameCamera(TCameraId const cameraId, std::string name, ECameraType const type)
+    : mCameraId(cameraId)
+    , mName(std::move(name))
+    , mType(type)
 {
 }
 //------------------------------------------------------------------------------------------
-CGameCamera::~CGameCamera()
+CGameCamera::~CGameCamera() = default;
+//------------------------------------------------------------------------------------------
+void CGameCamera::onActivate(SCameraState const& /*previous*/)
 {
-    // no need to free camera (destroyed by scene manager)
 }
+//------------------------------------------------------------------------------------------
+void CGameCamera::drawDebug(IDebugDraw& /*draw*/) const
+{
+}
+
+} // namespace rtc

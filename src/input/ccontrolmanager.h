@@ -1,47 +1,47 @@
-#ifndef __CCONTROLMANAGER_H__
-#define __CCONTROLMANAGER_H__
+#pragma once
 
 #include "input/scontrollerdata.h"
 
-namespace OIS {
-    class Keyboard;
-}
+#include <array>
+#include <cstddef>
 
 namespace rtc {
 
+/// Holds the logical controller state for every player. Filled by CInputManager once per
+/// frame and read by game and camera code.
 class CControlManager
 {
 public:
-
     enum EControllerId
     {
         kControllerId_0,
         kControllerId_1,
+        kControllerId_2,
+        kControllerId_3,
+
+        kMaxControllers,
+        kControllerId_None = -1,
     };
 
-    CControlManager();
+    CControlManager()                                  = default;
+    CControlManager(CControlManager const&)            = delete;
+    CControlManager& operator=(CControlManager const&) = delete;
 
-    SControllerData & getControllerData(int const index)
-    { 
-        return mControllerData[index];
+    [[nodiscard]] SControllerData& getControllerData(int const index)
+    {
+        return mControllerData.at(static_cast<std::size_t>(index));
     }
 
-    SControllerData const & getControllerData(int const index) const
-    { 
-        return mControllerData[index];
+    [[nodiscard]] SControllerData const& getControllerData(int const index) const
+    {
+        return mControllerData.at(static_cast<std::size_t>(index));
     }
+
+    /// Controller state for @p index, or an idle controller for kControllerId_None.
+    [[nodiscard]] SControllerData const& getControllerDataOrIdle(int index) const;
 
 private:
-    RTC_DISABLE_COPY_AND_ASSIGNMENT( CControlManager )
-
-    enum
-    {
-        kMaxControllers = 2
-    };
-
-    SControllerData mControllerData[kMaxControllers];
+    std::array<SControllerData, kMaxControllers> mControllerData{};
 };
 
-} // namespace
-
-#endif // __CCONTROLMANAGER_H__
+} // namespace rtc

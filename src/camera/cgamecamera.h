@@ -1,41 +1,81 @@
-#ifndef __CGAMECAMERA_H__
-#define __CGAMECAMERA_H__
+#pragma once
 
+#include "camera/scamerastate.h"
+#include "input/ccontrolmanager.h"
 #include "types/rtc_types.h"
 
-namespace Ogre {
-    class Camera;
-}
+#include <span>
+#include <string>
 
 namespace rtc {
 
-class CControlManager;
+class IDebugDraw;
+struct SControllerData;
 
+enum class ECameraType
+{
+    FirstPerson,
+    ThirdPerson,
+    Orbit,
+    Spline,
+    Stationary,
+};
+
+char const*                  toString(ECameraType type);
+std::span<ECameraType const> allCameraTypes();
+
+/// Base class for camera behaviours.
+///
+/// A behaviour does not own a render camera. Each frame it turns its inputs (controller,
+/// subject, world) into an SCameraState. Viewports decide which camera they present and
+/// blend between cameras during transitions. CRenderManager applies the final result to
+/// the engine. This split is what makes transitions, camera shake and split-screen composable.
 class CGameCamera
 {
 public:
     virtual ~CGameCamera();
-    virtual void update( CControlManager const & controlManager, float const deltaTime ) = 0;
-    
-    void setActive( bool const active ) { mActive = active; }
-    bool const isActive() const { return mActive; }
 
-    TCameraId const getCameraId() const { return mCameraId; }
+    CGameCamera(CGameCamera const&)            = delete;
+    CGameCamera& operator=(CGameCamera const&) = delete;
 
-    Ogre::Camera       & getCamera()       { return *mpCamera; }
-    Ogre::Camera const & getCamera() const { return *mpCamera; }
+    /// Advances the behaviour by @p deltaTime seconds.
+    virtual void update(SControllerData const& input, float deltaTime) = 0;
+
+    /// Called when a viewport switches to this camera. @p previous is what the viewport was
+    /// showing, so a behaviour can start from a matching pose instead of popping.
+    virtual void onActivate(SCameraState const& previous);
+
+    /// Draws the behaviour's internals (targets, rays, paths).
+    virtual void drawDebug(IDebugDraw& draw) const;
+
+    [[nodiscard]] ECameraType        getType() const { return mType; }
+    [[nodiscard]] TCameraId          getCameraId() const { return mCameraId; }
+    [[nodiscard]] std::string const& getName() const { return mName; }
+
+    /// Inactive cameras are not updated.
+    void               setActive(bool const active) { mActive = active; }
+    [[nodiscard]] bool isActive() const { return mActive; }
+
+    /// Which controller drives this camera; kControllerId_None means it ignores input.
+    void              setControllerId(int const controllerId) { mControllerId = controllerId; }
+    [[nodiscard]] int getControllerId() const { return mControllerId; }
+
+    [[nodiscard]] SCameraState const& getState() const { return mState; }
+
+    void                setFov(Angle const fovY) { mState.fovY = fovY; }
+    [[nodiscard]] Angle getFov() const { return mState.fovY; }
 
 protected:
-    // don't allow CGameCamera's to be created explicitly
-    explicit CGameCamera( Ogre::Camera * const pCamera, TCameraId const cameraId, bool const active );
+    CGameCamera(TCameraId cameraId, std::string name, ECameraType type);
+
+    SCameraState mState;
 
 private:
-
-    Ogre::Camera * mpCamera;
-    TCameraId      mCameraId;
-    bool           mActive;
+    TCameraId   mCameraId;
+    std::string mName;
+    ECameraType mType;
+    bool        mActive       = true;
+    int         mControllerId = CControlManager::kControllerId_None;
 };
 
-} // namespace
-
-#endif //__CGAMECAMERA_H__
+} // namespace rtc

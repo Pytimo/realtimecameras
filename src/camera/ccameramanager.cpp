@@ -1,107 +1,123 @@
-#include "ogrescenemanager.h"
 #include "camera/ccameramanager.h"
-#include "camera/cgamecamera.h"
+
 #include "camera/cfirstpersoncamera.h"
+#include "camera/corbitcamera.h"
+#include "camera/csplinecamera.h"
+#include "camera/cstationarycamera.h"
+#include "camera/cthirdpersoncamera.h"
 #include "input/ccontrolmanager.h"
 
-//------------------------------------------------------------------------------------------
-using namespace rtc;
-//------------------------------------------------------------------------------------------
+#include <stdexcept>
 
-CCameraManager::CCameraManager( Ogre::SceneManager & sceneManager )
-:mSceneManager( sceneManager )
-,mCameraMap()
-,mIdCounter( kInvalidCameraId ) 
-{
-}
+namespace rtc {
+
 //------------------------------------------------------------------------------------------
-CCameraManager::~CCameraManager()
-{
-}
+CCameraManager::CCameraManager() = default;
 //------------------------------------------------------------------------------------------
-TCameraId const CCameraManager::createCamera( Ogre::String const & name, ECameraType const cameraType, bool const active )
+CCameraManager::~CCameraManager() = default;
+//------------------------------------------------------------------------------------------
+TCameraId CCameraManager::nextCameraId()
 {
-    if (Ogre::Camera * pOgreCamera = mSceneManager.createCamera(name) )
+    TCameraId const newId = mIdCounter + 1;
+    if (newId == kInvalidCameraId)
     {
-        TCameraId const newId = mIdCounter+1;
-
-        if ( newId != kInvalidCameraId )
+        throw std::overflow_error("CCameraManager ran out of camera ids");
+    }
+    mIdCounter = newId;
+    return newId;
+}
+//------------------------------------------------------------------------------------------
+TCameraId CCameraManager::createCamera(std::string name, ECameraType const cameraType, bool const active)
+{
+    CGameCamera* camera = nullptr;
+    switch (cameraType)
+    {
+        case ECameraType::FirstPerson: camera = &createCamera<CFirstPersonCamera>(std::move(name)); break;
+        case ECameraType::ThirdPerson: camera = &createCamera<CThirdPersonCamera>(std::move(name)); break;
+        case ECameraType::Orbit:       camera = &createCamera<COrbitCamera>(std::move(name)); break;
+        case ECameraType::Spline:      camera = &createCamera<CSplineCamera>(std::move(name)); break;
+        case ECameraType::Stationary:  camera = &createCamera<CStationaryCamera>(std::move(name)); break;
+    }
+    if (!camera)
+    {
+        return kInvalidCameraId;
+    }
+    camera->setActive(active);
+    return camera->getCameraId();
+}
+//------------------------------------------------------------------------------------------
+void CCameraManager::removeCamera(TCameraId const cameraId)
+{
+    mCameraMap.erase(cameraId);
+}
+//------------------------------------------------------------------------------------------
+void CCameraManager::removeAllCameras()
+{
+    mCameraMap.clear();
+}
+//------------------------------------------------------------------------------------------
+CGameCamera* CCameraManager::getCamera(TCameraId const cameraId)
+{
+    auto const iter = mCameraMap.find(cameraId);
+    return iter != mCameraMap.end() ? iter->second.get() : nullptr;
+}
+//------------------------------------------------------------------------------------------
+CGameCamera const* CCameraManager::getCamera(TCameraId const cameraId) const
+{
+    auto const iter = mCameraMap.find(cameraId);
+    return iter != mCameraMap.end() ? iter->second.get() : nullptr;
+}
+//------------------------------------------------------------------------------------------
+CGameCamera* CCameraManager::findCamera(std::string_view const name)
+{
+    for (auto& [id, camera] : mCameraMap)
+    {
+        if (camera->getName() == name)
         {
-            switch( cameraType )
-            {
-                case kCameraType_FirstPerson:
-                    if ( CFirstPersonCamera * const pCamera = new CFirstPersonCamera( pOgreCamera, newId, active ) )
-                    {
-                        mCameraMap.insert( TCameraMap::value_type( newId, pCamera) );
-                        mIdCounter = newId; // store new id
-
-                        return newId;
-                    }
-                    break;
-
-                default:
-                    break;
-            }
+            return camera.get();
         }
     }
-
-    return kInvalidCameraId;
+    return nullptr;
 }
-
 //------------------------------------------------------------------------------------------
-void CCameraManager::removeCamera( TCameraId const cameraId )
+void CCameraManager::update(CControlManager const& controlManager, float const deltaTime)
 {
-    // remove camera from list
-    TCameraMap::iterator iter = mCameraMap.find( cameraId );
-
-    if ( iter != mCameraMap.end() )
+    preThink(deltaTime);
+    think(controlManager, deltaTime);
+    postThink(deltaTime);
+}
+//------------------------------------------------------------------------------------------
+void CCameraManager::preThink(float /*deltaTime*/)
+{
+    // Reserved for work that must happen before any camera runs (adding or removing cameras
+    // queued during the previous frame, global constraints, ...).
+}
+//------------------------------------------------------------------------------------------
+void CCameraManager::think(CControlManager const& controlManager, float const deltaTime)
+{
+    for (auto& [id, camera] : mCameraMap)
     {
-        // need to remove ogre camera from scenemanager ...
-        mSceneManager.destroyCamera( &iter->second->getCamera() );
-
-        delete iter->second; // release camera
-
-        mCameraMap.erase( iter ); // remove entry from list
-    }
-}
-//------------------------------------------------------------------------------------------
-CGameCamera * CCameraManager::getCamera( TCameraId const cameraId )
-{
-    TCameraMap::iterator iter = mCameraMap.find( cameraId );
-    return iter != mCameraMap.end() ? iter->second : NULL;
-}
-//------------------------------------------------------------------------------------------
-CGameCamera const * const CCameraManager::getCamera( TCameraId const cameraId ) const
-{
-    TCameraMap::const_iterator iter = mCameraMap.find( cameraId );
-    return iter != mCameraMap.end() ? iter->second : NULL;
-}
-//------------------------------------------------------------------------------------------
-void CCameraManager::update( CControlManager const & controlManager, float const deltaTime )
-{
-    // do any work to add or remove cameras here
-
-    // update active camera logic
-    for (TCameraMap::iterator iter = mCameraMap.begin(); iter != mCameraMap.end(); ++iter)
-    {
-        CGameCamera * const pCamera = iter->second;
-
-        if (pCamera->isActive())
+        if (camera->isActive())
         {
-            pCamera->update(controlManager, deltaTime);
+            camera->update(controlManager.getControllerDataOrIdle(camera->getControllerId()), deltaTime);
         }
     }
 }
 //------------------------------------------------------------------------------------------
-void CCameraManager::preThink()
+void CCameraManager::postThink(float const deltaTime)
 {
+    mShakeManager.update(deltaTime);
 }
 //------------------------------------------------------------------------------------------
-void CCameraManager::think()
+void CCameraManager::drawDebug(IDebugDraw& draw) const
 {
+    for (auto const& [id, camera] : mCameraMap)
+    {
+        if (camera->isActive())
+        {
+            camera->drawDebug(draw);
+        }
+    }
 }
-//------------------------------------------------------------------------------------------
-void CCameraManager::postThink()
-{
-}
-//------------------------------------------------------------------------------------------
+
+} // namespace rtc
