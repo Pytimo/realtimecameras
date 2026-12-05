@@ -2,6 +2,7 @@
 
 #include "camera/cfirstpersoncamera.h"
 #include "math/rtc_math.h"
+#include "imguidraw.h"
 #include "ninjascene.h"
 #include "viewport/cviewport.h"
 
@@ -230,8 +231,8 @@ void CSample0Application::drawUi()
         ImVec2 const bottomRight(static_cast<float>(left + width), static_cast<float>(top + height));
         if (focused && mNumCameras > 1)
         {
-            draw->AddRect(ImVec2(topLeft.x + 1, topLeft.y + 1), ImVec2(bottomRight.x - 1, bottomRight.y - 1),
-                          IM_COL32(255, 200, 80, 255), 0.0f, 0, 3.0f);
+            demo::addRectOutline(*draw, ImVec2(topLeft.x + 1, topLeft.y + 1),
+                                 ImVec2(bottomRight.x - 1, bottomRight.y - 1), IM_COL32(255, 200, 80, 255), 3.0f);
         }
         Vector3 const& position = viewport->getFinalState().position;
         char           label[160];

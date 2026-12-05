@@ -1,5 +1,6 @@
 add_library(rtc_demo_common STATIC
     common/demomain.h
+    common/imguidraw.h
     common/ninjascene.h
     common/ninjascene.cpp
 )

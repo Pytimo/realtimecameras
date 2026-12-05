@@ -38,19 +38,50 @@ if(RTC_BUILD_DEMOS)
     # Point RTC_OGRE_SDK (or the OGRE_SDK environment variable) at an unpacked OGRE 14
     # SDK, e.g. ogre-sdk-v14.2.6-msvc142-x64 from https://github.com/OGRECave/ogre/releases
     # -----------------------------------------------------------------------------
-    set(RTC_OGRE_SDK "$ENV{OGRE_SDK}" CACHE PATH "Root folder of an OGRE 14 SDK (contains CMake/OGREConfig.cmake)")
+    set(rtc_ogre_sdk_doc "Root folder of an OGRE 14 SDK (contains CMake/OGREConfig.cmake)")
+    set(RTC_OGRE_SDK "$ENV{OGRE_SDK}" CACHE PATH "${rtc_ogre_sdk_doc}")
+    file(TO_CMAKE_PATH "$ENV{OGRE_SDK}" rtc_env_ogre_sdk)
+
+    # RTC_OGRE_SDK is seeded from OGRE_SDK on the first configure only. If that path was wrong
+    # and OGRE_SDK has been fixed since, follow it instead of failing on the cached value.
+    if(NOT EXISTS "${RTC_OGRE_SDK}/CMake/OGREConfig.cmake" AND NOT "${rtc_env_ogre_sdk}" STREQUAL ""
+       AND EXISTS "${rtc_env_ogre_sdk}/CMake/OGREConfig.cmake")
+        set(RTC_OGRE_SDK "${rtc_env_ogre_sdk}" CACHE PATH "${rtc_ogre_sdk_doc}" FORCE)
+    endif()
+
+    # When the SDK path changes, search again rather than reuse the OGRE found last time.
+    if(NOT "${RTC_OGRE_SDK}" STREQUAL "${RTC_OGRE_SDK_SEARCHED}")
+        unset(OGRE_DIR CACHE)
+        set(RTC_OGRE_SDK_SEARCHED "${RTC_OGRE_SDK}" CACHE INTERNAL "")
+    endif()
     if(RTC_OGRE_SDK)
         list(PREPEND CMAKE_PREFIX_PATH "${RTC_OGRE_SDK}")
     endif()
 
     find_package(OGRE 14 CONFIG COMPONENTS Bites Overlay RTShaderSystem)
     if(NOT OGRE_FOUND)
+        function(rtc_describe_sdk_path path out)
+            if("${path}" STREQUAL "")
+                set(${out} "(not set)" PARENT_SCOPE)
+            elseif(NOT EXISTS "${path}")
+                set(${out} "${path}  <- this folder does not exist" PARENT_SCOPE)
+            elseif(NOT EXISTS "${path}/CMake/OGREConfig.cmake")
+                set(${out} "${path}  <- has no CMake/OGREConfig.cmake" PARENT_SCOPE)
+            else()
+                set(${out} "${path}" PARENT_SCOPE)
+            endif()
+        endfunction()
+        rtc_describe_sdk_path("${RTC_OGRE_SDK}" rtc_cache_desc)
+        rtc_describe_sdk_path("${rtc_env_ogre_sdk}" rtc_env_desc)
         message(FATAL_ERROR
             "OGRE 14 was not found.\n"
-            "Download an OGRE 14 SDK (for Windows: ogre-sdk-v14.x-msvc142-x64.zip from "
-            "https://github.com/OGRECave/ogre/releases), unpack it, and configure with\n"
-            "  -DRTC_OGRE_SDK=<path to the SDK>\n"
-            "or set the OGRE_SDK environment variable.")
+            "  RTC_OGRE_SDK:                     ${rtc_cache_desc}\n"
+            "  OGRE_SDK (environment variable):  ${rtc_env_desc}\n"
+            "Point either one at an unpacked OGRE 14 SDK, the folder containing CMake/OGREConfig.cmake: "
+            "configure with -DRTC_OGRE_SDK=<path>, or fix OGRE_SDK and configure again from a newly "
+            "opened terminal (open ones keep the old value).\n"
+            "For Windows, download ogre-sdk-v14.x-msvc142-x64.zip from "
+            "https://github.com/OGRECave/ogre/releases")
     endif()
 
     # The prebuilt OGRE SDKs ship release binaries only. Any configuration may use them as

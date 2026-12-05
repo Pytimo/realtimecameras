@@ -6,6 +6,7 @@
 #include "camera/cstationarycamera.h"
 #include "camera/cthirdpersoncamera.h"
 #include "viewport/cviewport.h"
+#include "imguidraw.h"
 
 #include <imgui.h>
 
@@ -711,8 +712,9 @@ void CShowcaseApplication::drawViewportLabels()
         ImVec2 const topLeft(static_cast<float>(left), static_cast<float>(top));
         if (border)
         {
-            draw->AddRect(topLeft, ImVec2(static_cast<float>(left + width), static_cast<float>(top + height)),
-                          IM_COL32(255, 255, 255, 110), 0.0f, 0, 2.0f);
+            demo::addRectOutline(*draw, topLeft,
+                                 ImVec2(static_cast<float>(left + width), static_cast<float>(top + height)),
+                                 IM_COL32(255, 255, 255, 110), 2.0f);
         }
         ImVec2 const size = ImGui::CalcTextSize(text.c_str());
         // Keep labels on the window's left edge clear of the side panel.

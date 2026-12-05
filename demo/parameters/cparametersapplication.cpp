@@ -3,6 +3,7 @@
 #include "camera/cfirstpersoncamera.h"
 #include "camera/corbitcamera.h"
 #include "math/rtc_math.h"
+#include "imguidraw.h"
 #include "ninjascene.h"
 #include "viewport/cviewport.h"
 
@@ -298,9 +299,9 @@ void CParametersApplication::drawUi()
         if (mRenderManager->getPixelRect(mOverheadViewport, left, top, width, height))
         {
             ImDrawList* draw = ImGui::GetBackgroundDrawList();
-            draw->AddRect(ImVec2(static_cast<float>(left), static_cast<float>(top)),
-                          ImVec2(static_cast<float>(left + width), static_cast<float>(top + height)),
-                          IM_COL32(255, 255, 255, 120), 0.0f, 0, 2.0f);
+            demo::addRectOutline(*draw, ImVec2(static_cast<float>(left), static_cast<float>(top)),
+                                 ImVec2(static_cast<float>(left + width), static_cast<float>(top + height)),
+                                 IM_COL32(255, 255, 255, 120), 2.0f);
             draw->AddText(ImVec2(static_cast<float>(left + 8), static_cast<float>(top + 6)),
                           IM_COL32(230, 230, 230, 255), "Overhead (orthographic): camera frustum");
         }

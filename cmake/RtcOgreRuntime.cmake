@@ -9,7 +9,7 @@ set(RTC_OGRE_BIN_DIR "${OGRE_PLUGIN_DIR}")
 set(RTC_OGRE_MEDIA_DIR "${OGRE_MEDIA_DIR}")
 set(RTC_MEDIA_DIR "${PROJECT_SOURCE_DIR}/resources/media")
 
-set(_rtc_core_dlls OgreMain OgreBites OgreOverlay OgreRTShaderSystem SDL2 zlib)
+set(_rtc_core_dlls OgreMain OgreBites OgreOverlay OgreRTShaderSystem SDL2)
 set(_rtc_optional_plugins
     RenderSystem_Direct3D11
     RenderSystem_GL3Plus
@@ -24,6 +24,14 @@ foreach(_dll IN LISTS _rtc_core_dlls)
         message(FATAL_ERROR "OGRE SDK is missing ${_dll}.dll in ${RTC_OGRE_BIN_DIR}")
     endif()
     list(APPEND _rtc_runtime_files "${RTC_OGRE_BIN_DIR}/${_dll}.dll")
+endforeach()
+
+# zlib, used by the Codec_STBI image plugin. Its name varies between SDK releases
+# (zlib.dll in 14.2, z.dll in 14.6).
+foreach(_dll zlib z zlib1)
+    if(EXISTS "${RTC_OGRE_BIN_DIR}/${_dll}.dll")
+        list(APPEND _rtc_runtime_files "${RTC_OGRE_BIN_DIR}/${_dll}.dll")
+    endif()
 endforeach()
 
 set(_rtc_plugin_lines "")

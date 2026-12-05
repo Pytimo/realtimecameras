@@ -49,7 +49,7 @@ adapter (`src/ogre`) and by the demos.
 ## Building
 
 Requirements: Visual Studio 2022 (MSVC 14.3+), CMake 3.25+, and for the demos an OGRE 14
-SDK: unpack `ogre-sdk-v14.x-msvc142-x64.zip` from
+SDK (tested with 14.2.6 and 14.6.4): unpack `ogre-sdk-v14.x-msvc142-x64.zip` from
 <https://github.com/OGRECave/ogre/releases>.
 
 Tell CMake where the SDK is, either with the `OGRE_SDK` environment variable or with a
